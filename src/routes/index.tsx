@@ -1,4 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
+import {
+  Activity,
+  ChevronDown,
+  CircleAlert,
+  CircleCheck,
+  ExternalLink,
+  Info,
+  Minus,
+  TrendingDown,
+  TrendingUp,
+  TriangleAlert,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { AlertBanner } from "@/components/AlertBanner";
@@ -335,6 +347,18 @@ function StatusSymbol({ status }: { status: EngineState["status"] }) {
   return <HealthyIcon className={className} />;
 }
 
+function statusPillClass(status: EngineState["status"]) {
+  if (status === "critical") return "border-status-critical/30 bg-status-critical/10 text-status-critical";
+  if (status === "warning") return "border-status-warning/30 bg-status-warning/10 text-status-warning";
+  return "border-status-healthy/30 bg-status-healthy/10 text-status-healthy";
+}
+
+function statusDotClass(status: EngineState["status"]) {
+  if (status === "critical") return "bg-status-critical";
+  if (status === "warning") return "bg-status-warning";
+  return "bg-status-healthy";
+}
+
 function TrendIcon({ value }: { value: number }) {
   if (value < -0.05) return <TrendDownIcon className="size-3.5 text-status-warning" />;
   if (value > 0.05) return <TrendUpIcon className="size-3.5 text-status-healthy" />;
@@ -396,15 +420,3 @@ function TrendFlatIcon({ className }: { className?: string }) {
   return <Minus className={className} aria-hidden="true" />;
 }
 
-import {
-  Activity,
-  ChevronDown,
-  CircleAlert,
-  CircleCheck,
-  ExternalLink,
-  Info,
-  Minus,
-  TrendingDown,
-  TrendingUp,
-  TriangleAlert,
-} from "lucide-react";

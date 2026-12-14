@@ -58,7 +58,7 @@ export function advanceEngine(state: EngineState): EngineState {
     healthHistory: [...state.healthHistory, { cycle, health }],
     running: failed ? false : state.running,
     failed,
-    alertDismissed: health >= 30 ? state.alertDismissed : false,
+    alertDismissed: health >= 30 ? false : state.health < 30 ? state.alertDismissed : false,
     randomState: sensor.state,
   };
 }
@@ -80,7 +80,7 @@ export function applyFault(state: EngineState): EngineState {
     sensorHistory: [...state.sensorHistory, sensor.reading].slice(-SENSOR_WINDOW),
     healthHistory: [...state.healthHistory, { cycle: state.cycle, health }],
     faultDamage,
-    alertDismissed: health >= 30 ? state.alertDismissed : false,
+    alertDismissed: health >= 30 ? false : state.health < 30 ? state.alertDismissed : false,
     randomState: sensor.state,
   };
 }

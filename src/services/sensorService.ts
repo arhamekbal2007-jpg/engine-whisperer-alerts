@@ -43,7 +43,9 @@ export class SimulatedSensorService implements SensorService {
     const listeners = this.listeners.get(engineId);
     if (!listeners) throw new Error(`Unknown engine ${engineId}`);
     listeners.add(listener);
-    return () => listeners.delete(listener);
+    return () => {
+      listeners.delete(listener);
+    };
   }
 
   getRunningEngineIds() {
