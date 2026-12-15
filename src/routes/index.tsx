@@ -11,6 +11,7 @@ import {
   TrendingUp,
   TriangleAlert,
 } from "lucide-react";
+import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 import { useEffect, useState } from "react";
 
 import { AlertBanner } from "@/components/AlertBanner";
@@ -195,7 +196,7 @@ function Index() {
               <HealthGauge health={engine.health} status={status} />
               <div className="min-w-0">
                 <p className="font-mono text-[34px] font-semibold leading-none tabular-nums tracking-tight">
-                  {engine.health.toFixed(1)}<span className="ml-1 text-lg text-muted-foreground">%</span>
+                  <AnimatedNumber value={engine.health} decimals={1} /><span className="ml-1 text-lg text-muted-foreground">%</span>
                 </p>
                 <p className="mt-2 text-xs text-muted-foreground">Current engine condition</p>
                 <div className="mt-3 flex items-center gap-1.5 text-[11px]">
@@ -218,7 +219,7 @@ function Index() {
           <StatusCard title="Remaining useful life" icon="life">
             <div className="flex items-end gap-2">
               <p className="font-mono text-[34px] font-semibold leading-none tabular-nums tracking-tight">
-                {engine.rul}
+                <AnimatedNumber value={engine.rul} />
               </p>
               <span className="pb-0.5 text-sm text-muted-foreground">cycles</span>
             </div>
@@ -363,6 +364,23 @@ function TrendIcon({ value }: { value: number }) {
   if (value < -0.05) return <TrendDownIcon className="size-3.5 text-status-warning" />;
   if (value > 0.05) return <TrendUpIcon className="size-3.5 text-status-healthy" />;
   return <TrendFlatIcon className="size-3.5 text-muted-foreground" />;
+}
+
+function AnimatedNumber({ value, decimals = 0 }: { value: number; decimals?: number }) {
+  const motionValue = useMotionValue(value);
+  const springValue = useSpring(motionValue, { stiffness: 180, damping: 26, mass: 0.5 });
+  const displayValue = useTransform(springValue, (current) => current.toFixed(decimals));
+
+  useEffect(() => {
+    motionValue.set(value);
+  }, [motionValue, value]);
+
+  return (
+    <>
+      <motion.span aria-hidden="true">{displayValue}</motion.span>
+      <span className="sr-only" aria-live="polite">{value.toFixed(decimals)}</span>
+    </>
+  );
 }
 
 function DashboardSkeleton() {
