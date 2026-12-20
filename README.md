@@ -4,12 +4,11 @@
 
 It watches engine sensors cycle by cycle, estimates the **Remaining Useful Life (RUL)**, detects abnormal behavior, and raises a **Maintenance Alert** before the engine fails.
 
-**Live demo:** `https://engine-whisperer-alerts-six.vercel.app`
+**Live demo:** https://engine-whisperer-alerts-six.vercel.app
 
-<!-- Add screenshots after you take them, then remove this comment:
-![Overview](docs/screenshots/01-overview-critical.png)
-![Model quality](docs/screenshots/02-model-quality.png)
--->
+[Overview](docs/screenshots/01-overview-critical.png)
+[Model quality](docs/screenshots/02-model-quality.png)
+
 
 ## Features
 
