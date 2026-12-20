@@ -4,6 +4,8 @@ interface ControlBarProps {
   running: boolean;
   failed: boolean;
   speed: 1 | 2 | 5;
+  canInjectFault?: boolean;
+  injectFaultTooltip?: string;
   onPlay: () => void;
   onPause: () => void;
   onReset: () => void;
@@ -11,7 +13,18 @@ interface ControlBarProps {
   onSpeedChange: (speed: 1 | 2 | 5) => void;
 }
 
-export function ControlBar({ running, failed, speed, onPlay, onPause, onReset, onInjectFault, onSpeedChange }: ControlBarProps) {
+export function ControlBar({
+  running,
+  failed,
+  speed,
+  canInjectFault = true,
+  injectFaultTooltip = "Inject abrupt fault (Simulated mode only)",
+  onPlay,
+  onPause,
+  onReset,
+  onInjectFault,
+  onSpeedChange,
+}: ControlBarProps) {
   return (
     <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border/80 bg-background/95 px-3 py-3 shadow-[0_-12px_36px_-28px_var(--foreground)] backdrop-blur-xl sm:px-6">
       <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-3 lg:px-2">
@@ -60,7 +73,8 @@ export function ControlBar({ running, failed, speed, onPlay, onPause, onReset, o
           </select>
           <button
             type="button"
-            disabled={failed}
+            disabled={failed || !canInjectFault}
+            title={!canInjectFault ? injectFaultTooltip : "Inject abrupt fault"}
             onClick={onInjectFault}
             className="inline-flex h-10 items-center gap-2 rounded-lg border border-status-warning/35 bg-status-warning/10 px-3 text-xs font-semibold text-status-warning transition-colors hover:border-status-warning/60 hover:bg-status-warning/15 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-status-warning disabled:cursor-not-allowed disabled:opacity-45 sm:px-4 sm:text-sm"
           >

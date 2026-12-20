@@ -1,23 +1,21 @@
 import { Activity } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-import type { SensorMetric, SensorReading } from "@/types";
+import type { HealthStatus, SensorMetric, SensorReading } from "@/types";
 
 interface SensorChartProps {
   metric: SensorMetric;
   reading: SensorReading;
   readings: SensorReading[];
+  baseline?: number | null;
+  status?: HealthStatus;
 }
 
 interface MetricConfig {
   title: string;
   shortTitle: string;
   unit: string;
-  warning: number;
-  critical: number;
-  direction: "high" | "low";
-  min: number;
-  max: number;
+  minSpan: number;
   decimals: number;
   description: string;
 }
@@ -27,46 +25,43 @@ const metricConfig: Record<SensorMetric, MetricConfig> = {
     title: "Core temperature",
     shortTitle: "Core temp",
     unit: "°C",
-    warning: 590,
-    critical: 620,
-    direction: "high",
-    min: 510,
-    max: 650,
-    decimals: 1,
-    description: "Combustor outlet",
+    minSpan: 2.0,
+    decimals: 2,
+    description: "HPC / Combustor (T30)",
   },
   fanSpeed: {
     title: "Fan speed",
     shortTitle: "Fan speed",
     unit: "RPM",
-    warning: 2460,
-    critical: 2500,
-    direction: "high",
-    min: 2250,
-    max: 2550,
-    decimals: 0,
-    description: "Low-pressure spool",
+    minSpan: 0.2,
+    decimals: 2,
+    description: "Low-pressure spool (Nf)",
   },
   pressure: {
     title: "Pressure",
     shortTitle: "Pressure",
     unit: "psi",
-    warning: 40,
-    critical: 37,
-    direction: "low",
-    min: 35,
-    max: 46,
-    decimals: 1,
-    description: "Oil system",
+    minSpan: 0.8,
+    decimals: 2,
+    description: "HPC outlet (P30)",
   },
 };
 
-export function SensorChart({ metric, reading, readings }: SensorChartProps) {
+export function SensorChart({
+  metric,
+  reading,
+  readings,
+  baseline = null,
+  status = "healthy",
+}: SensorChartProps) {
   const config = metricConfig[metric];
   const value = reading[metric];
-  const isCritical = config.direction === "high" ? value >= config.critical : value <= config.critical;
-  const isWarning = config.direction === "high" ? value >= config.warning : value <= config.warning;
-  const tone = isCritical ? "var(--status-critical)" : isWarning ? "var(--status-warning)" : "var(--primary)";
+  const tone =
+    status === "critical"
+      ? "var(--status-critical)"
+      : status === "warning"
+        ? "var(--status-warning)"
+        : "var(--primary)";
   const points = readings.map((item) => ({ cycle: item.cycle, value: item[metric] }));
   const values = readings.map((item) => item[metric]);
   const stats = values.length > 0
@@ -76,6 +71,18 @@ export function SensorChart({ metric, reading, readings }: SensorChartProps) {
         avg: values.reduce((total, current) => total + current, 0) / values.length,
       }
     : null;
+
+  const domainValues = baseline !== null ? [...values, baseline] : values;
+  const rawMin = domainValues.length > 0 ? Math.min(...domainValues) : value;
+  const rawMax = domainValues.length > 0 ? Math.max(...domainValues) : value;
+  const rawSpan = rawMax - rawMin;
+  const effectiveSpan = Math.max(rawSpan, config.minSpan);
+  const pad = effectiveSpan * 0.1;
+  const center = (rawMin + rawMax) / 2;
+  const yMin = rawSpan >= config.minSpan ? rawMin - pad : center - effectiveSpan / 2 - pad;
+  const yMax = rawSpan >= config.minSpan ? rawMax + pad : center + effectiveSpan / 2 + pad;
+
+  const deltaFromBaseline = baseline !== null && readings.length > 0 ? value - baseline : null;
   const gradientId = `sensor-fill-${metric}`;
   const formatValue = (number: number) => number.toFixed(config.decimals);
 
@@ -86,15 +93,26 @@ export function SensorChart({ metric, reading, readings }: SensorChartProps) {
           <h3 className="truncate text-xs font-semibold tracking-tight">{config.title}</h3>
           <p className="mt-1 text-[10px] text-muted-foreground">{config.description}</p>
         </div>
-        <span className={`mt-0.5 size-2 shrink-0 rounded-full ${isCritical ? "bg-status-critical" : isWarning ? "bg-status-warning" : "bg-status-healthy"}`} aria-hidden="true" />
+        <span
+          className={`mt-0.5 size-2 shrink-0 rounded-full ${
+            status === "critical"
+              ? "bg-status-critical"
+              : status === "warning"
+                ? "bg-status-warning"
+                : "bg-status-healthy"
+          }`}
+          aria-hidden="true"
+        />
       </div>
 
       <div className="mt-4 flex items-end justify-between gap-2">
         <p className="min-w-0 truncate font-mono text-[25px] font-medium leading-none tabular-nums tracking-tight" style={{ color: tone }}>
           {formatValue(value)}<span className="ml-1.5 text-xs font-normal text-muted-foreground">{config.unit}</span>
         </p>
-        <span className={`shrink-0 rounded border px-1.5 py-0.5 font-mono text-[9px] font-medium uppercase tracking-wider ${isCritical ? "border-status-critical/25 bg-status-critical/10 text-status-critical" : isWarning ? "border-status-warning/25 bg-status-warning/10 text-status-warning" : "border-status-healthy/20 bg-status-healthy/10 text-status-healthy"}`}>
-          {isCritical ? "Critical" : isWarning ? "Warning" : "Nominal"}
+        <span className="shrink-0 rounded border border-border/80 bg-background/40 px-1.5 py-0.5 font-mono text-[9px] font-medium tabular-nums text-muted-foreground">
+          {deltaFromBaseline !== null
+            ? `${deltaFromBaseline >= 0 ? "+" : ""}${deltaFromBaseline.toFixed(config.decimals)} vs base`
+            : "Awaiting"}
         </span>
       </div>
 
@@ -112,7 +130,7 @@ export function SensorChart({ metric, reading, readings }: SensorChartProps) {
           </div>
         ) : (
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={points} margin={{ top: 8, right: 2, bottom: 0, left: -24 }}>
+            <AreaChart data={points} margin={{ top: 10, right: 6, bottom: 0, left: 4 }}>
               <defs>
                 <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor={tone} stopOpacity={0.26} />
@@ -120,18 +138,61 @@ export function SensorChart({ metric, reading, readings }: SensorChartProps) {
                 </linearGradient>
               </defs>
               <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeDasharray="3 4" />
-              <XAxis dataKey="cycle" type="number" domain={["dataMin", "dataMax"]} tick={{ fill: "var(--muted-foreground)", fontSize: 9 }} axisLine={false} tickLine={false} minTickGap={24} />
-              <YAxis hide domain={[config.min, config.max]} />
-              <ReferenceLine y={config.warning} stroke="var(--status-warning)" strokeDasharray="4 4" strokeOpacity={0.62} />
-              <ReferenceLine y={config.critical} stroke="var(--status-critical)" strokeDasharray="4 4" strokeOpacity={0.62} />
+              <XAxis
+                dataKey="cycle"
+                type="number"
+                domain={["dataMin", "dataMax"]}
+                tick={{ fill: "var(--muted-foreground)", fontSize: 9 }}
+                axisLine={false}
+                tickLine={false}
+                minTickGap={24}
+              />
+              <YAxis
+                width={58}
+                domain={[yMin, yMax]}
+                tick={{ fill: "var(--muted-foreground)", fontSize: 9 }}
+                axisLine={false}
+                tickLine={false}
+                tickFormatter={(tickVal) => Number(tickVal).toFixed(config.decimals)}
+              />
+              {baseline !== null && (
+                <ReferenceLine
+                  y={baseline}
+                  stroke="var(--muted-foreground)"
+                  strokeDasharray="4 4"
+                  strokeOpacity={0.78}
+                  label={{
+                    value: "Baseline",
+                    position: "insideTopRight",
+                    fill: "var(--muted-foreground)",
+                    fontSize: 9,
+                  }}
+                />
+              )}
               <Tooltip
-                contentStyle={{ backgroundColor: "var(--popover)", border: "1px solid var(--border)", borderRadius: 9, color: "var(--popover-foreground)", fontSize: 11, boxShadow: "var(--shadow-panel)" }}
+                contentStyle={{
+                  backgroundColor: "var(--popover)",
+                  border: "1px solid var(--border)",
+                  borderRadius: 9,
+                  color: "var(--popover-foreground)",
+                  fontSize: 11,
+                  boxShadow: "var(--shadow-panel)",
+                }}
                 labelStyle={{ color: "var(--muted-foreground)", marginBottom: 3 }}
                 itemStyle={{ color: tone }}
                 labelFormatter={(label) => `Cycle ${label}`}
                 formatter={(item) => [`${Number(item).toFixed(config.decimals)} ${config.unit}`, config.shortTitle]}
               />
-              <Area type="monotone" dataKey="value" stroke={tone} strokeWidth={2} fill={`url(#${gradientId})`} dot={false} activeDot={{ r: 3, fill: tone, stroke: "var(--card)", strokeWidth: 2 }} isAnimationActive={false} />
+              <Area
+                type="monotone"
+                dataKey="value"
+                stroke={tone}
+                strokeWidth={2}
+                fill={`url(#${gradientId})`}
+                dot={false}
+                activeDot={{ r: 3, fill: tone, stroke: "var(--card)", strokeWidth: 2 }}
+                isAnimationActive={false}
+              />
             </AreaChart>
           </ResponsiveContainer>
         )}

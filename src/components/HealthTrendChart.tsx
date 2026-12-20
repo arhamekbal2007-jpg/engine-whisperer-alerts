@@ -4,9 +4,10 @@ import type { HealthPoint } from "@/types";
 
 interface HealthTrendChartProps {
   history: HealthPoint[];
+  totalCycles?: number;
 }
 
-export function HealthTrendChart({ history }: HealthTrendChartProps) {
+export function HealthTrendChart({ history, totalCycles = 200 }: HealthTrendChartProps) {
   return (
     <section className="surface-panel min-w-0 rounded-xl p-5" aria-labelledby="health-trend-heading">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
@@ -39,7 +40,7 @@ export function HealthTrendChart({ history }: HealthTrendChartProps) {
               <ReferenceArea y1={30} y2={60} fill="var(--status-warning)" fillOpacity={0.055} />
               <ReferenceArea y1={0} y2={30} fill="var(--status-critical)" fillOpacity={0.06} />
               <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeDasharray="3 4" />
-              <XAxis dataKey="cycle" type="number" domain={[0, 200]} ticks={[0, 50, 100, 150, 200]} tick={{ fill: "var(--muted-foreground)", fontSize: 10 }} axisLine={false} tickLine={false} />
+              <XAxis dataKey="cycle" type="number" domain={[0, totalCycles]} tick={{ fill: "var(--muted-foreground)", fontSize: 10 }} axisLine={false} tickLine={false} />
               <YAxis domain={[0, 100]} ticks={[0, 30, 60, 100]} tick={{ fill: "var(--muted-foreground)", fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={(value) => `${value}%`} />
               <ReferenceLine y={60} stroke="var(--status-healthy)" strokeDasharray="4 4" strokeOpacity={0.72} />
               <ReferenceLine y={30} stroke="var(--status-warning)" strokeDasharray="4 4" strokeOpacity={0.72} />
