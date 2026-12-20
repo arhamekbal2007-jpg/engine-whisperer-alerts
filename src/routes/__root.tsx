@@ -87,15 +87,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         name: "description",
         content: "A real-time predictive maintenance console for turbofan engines.",
       },
-      { name: "author", content: "Lovable" },
+      { name: "author", content: "Md Arham Ekbal" },
       { property: "og:title", content: "PredictiveMaint — Turbofan Monitoring" },
       {
         property: "og:description",
         content: "A real-time predictive maintenance console for turbofan engines.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:image", content: "https://engine-whisperer-alerts-six.vercel.app/og-image.png" },
+      { name: "twitter:image", content: "https://engine-whisperer-alerts-six.vercel.app/og-image.png" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:title", content: "PredictiveMaint — Turbofan Monitoring" },
     ],
     links: [
       {
